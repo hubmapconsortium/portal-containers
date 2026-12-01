@@ -20,7 +20,9 @@ def sprm_to_items(input_file):
     return df_items
 
 
-def write_genes_or_factors_to_cells(input_file, cells={}, is_genes=True):
+def write_genes_or_factors_to_cells(input_file, cells=None, is_genes=True):
+    if cells is None:
+        cells = {}
     vitessce_key = "genes" if is_genes else "factors"
     df_items = sprm_to_items(input_file)
     for (cell_key, value) in df_items:
