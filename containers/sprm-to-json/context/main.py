@@ -12,6 +12,7 @@ NUM_VERTICES = 20
 GENES_FILE_SUFFIX = ".ome.tiff-cell_channel_mean.csv"
 CLUSTER_FILE_SUFFIX = ".ome.tiff-cell_cluster.csv"
 POLYGON_FILE_SUFFUX = ".ome.tiff-cell_polygons_spatial.csv"
+CENTER_FILE_SUFFIX = ".ome.tiff-cell_centers.csv"
 
 
 def sprm_to_items(input_file):
@@ -20,7 +21,9 @@ def sprm_to_items(input_file):
     return df_items
 
 
-def write_genes_or_factors_to_cells(input_file, cells={}, is_genes=True):
+def write_genes_or_factors_to_cells(input_file, cells=None, is_genes=True):
+    if cells is None:
+        cells = {}
     vitessce_key = "genes" if is_genes else "factors"
     df_items = sprm_to_items(input_file)
     for (cell_key, value) in df_items:
@@ -42,18 +45,24 @@ def create_factors_or_genes(input_dir, tile_str, is_genes=True):
     return (df_items, df, types)
 
 
-def write_polyon_bounds(input_file, cells):
-    df_items = sprm_to_items(input_file)
-    for (k, v) in df_items:
-        shape = json.loads(v["Shape"])
-        poly = Polygon(shape)
-        idx = np.round(np.linspace(0, len(shape) - 1, NUM_VERTICES + 1)).astype(int)
-        shape_downsample = np.asarray(shape)[idx]
-        poly_downsample = Polygon(shape_downsample)
+def write_polygon_bounds(polygon_input_file, centers_input_file, cells):
+    centers_items = sprm_to_items(centers_input_file)
+    for (k, v) in centers_items:
         cells[k] = {
-            "xy": list(poly.centroid.coords)[0],
-            "poly": list(poly_downsample.exterior.coords),
+            "xy": list(v.values()),
         }
+    try:
+        polygon_items = sprm_to_items(polygon_input_file)
+        for (k, v) in polygon_items:
+            shape = json.loads(v["Shape"])
+            poly = Polygon(shape)
+            idx = np.round(np.linspace(0, len(shape) - 1, NUM_VERTICES + 1)).astype(int)
+            shape_downsample = np.asarray(shape)[idx]
+            poly_downsample = Polygon(shape_downsample)
+            cells[k]["poly"] = list(poly_downsample.exterior.coords)
+    except FileNotFoundError:
+        # no polygons
+        pass
 
     return cells
 
@@ -62,7 +71,8 @@ def create_cells(tile_str, input_dir, output_dir):
     cells = {}
     # Get shapes.
     polygon_input = Path(input_dir) / f"{tile_str}{POLYGON_FILE_SUFFUX}"
-    cells = write_polyon_bounds(polygon_input, cells)
+    centers_input = Path(input_dir) / f"{tile_str}{CENTER_FILE_SUFFIX}"
+    cells = write_polygon_bounds(polygon_input, centers_input, cells)
     # Write genes to cells file.
     genes_input = Path(input_dir) / Path(tile_str + GENES_FILE_SUFFIX)
     cells = write_genes_or_factors_to_cells(
@@ -161,7 +171,7 @@ def create_clusters(tile_str, input_dir, output_dir):
 def main(input_dir, output_dir):
     makedirs(output_dir, exist_ok=True)
     input_dir_path = Path(input_dir)
-    csv_glob = '*.ome.tiff-cell_polygons_spatial.csv'
+    csv_glob = '*' + CLUSTER_FILE_SUFFIX
     csvs = list(input_dir_path.glob(csv_glob))
     if not csvs:
         raise Exception(f'no match for {csv_glob} in {input_dir_path}')
