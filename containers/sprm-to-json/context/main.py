@@ -44,7 +44,7 @@ def create_factors_or_genes(input_dir, tile_str, is_genes=True):
     return (df_items, df, types)
 
 
-def write_polyon_bounds(input_file, cells):
+def write_polygon_bounds(input_file, cells):
     df_items = sprm_to_items(input_file)
     for (k, v) in df_items:
         shape = json.loads(v["Shape"])
@@ -64,7 +64,7 @@ def create_cells(tile_str, input_dir, output_dir):
     cells = {}
     # Get shapes.
     polygon_input = Path(input_dir) / f"{tile_str}{POLYGON_FILE_SUFFUX}"
-    cells = write_polyon_bounds(polygon_input, cells)
+    cells = write_polygon_bounds(polygon_input, cells)
     # Write genes to cells file.
     genes_input = Path(input_dir) / Path(tile_str + GENES_FILE_SUFFIX)
     cells = write_genes_or_factors_to_cells(
