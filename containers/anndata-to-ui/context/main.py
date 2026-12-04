@@ -5,6 +5,7 @@ from os import path, walk
 import shutil
 import zarr
 from scipy import sparse
+import anndata
 from anndata import read_h5ad
 from repro_zipfile import ReproducibleZipFile
 
@@ -13,6 +14,10 @@ NUM_MARKER_GENES_TO_VISUALIZE = 5
 VAR_CHUNK_SIZE = 10
 SECONDARY_ANALYSIS = "secondary_analysis.h5ad"
 SCVELO_ANNOTATED = "scvelo_annotated.h5ad"
+
+# Upstream h5ad files may hold pandas nullable strings (e.g. the obs index), which anndata
+# refuses to write by default. Vitessce reads the resulting `nullable-string-array` encoding.
+anndata.settings.allow_write_nullable_strings = True
 
 
 def main(input_dir, output_dir):

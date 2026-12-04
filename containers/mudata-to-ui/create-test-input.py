@@ -3,10 +3,11 @@ from pathlib import Path
 from os import mkdir
 import math
 
+import anndata
 from mudata import MuData
 from anndata import AnnData
 from numpy import array, float32
-from pandas import DataFrame
+from pandas import DataFrame, Index
 from scipy.sparse import csr_matrix
 
 
@@ -21,7 +22,8 @@ def create_h5mu(h5mu_path):
          [math.log(1 + i) for i in range(15)]]
     )
 
-    index = ["TCG", "TAC", "GTC"]
+    # Nullable-string index, as in some upstream files: main.py must be able to write it.
+    index = Index(["TCG", "TAC", "GTC"], dtype="string")
     obs_data = [0, 1, 1]
 
     rna_var = DataFrame(
@@ -105,6 +107,7 @@ def create_h5mu(h5mu_path):
 
 
 def main(output_dir):
+    anndata.settings.allow_write_nullable_strings = True
     try:
         mkdir(output_dir)
     except FileExistsError:

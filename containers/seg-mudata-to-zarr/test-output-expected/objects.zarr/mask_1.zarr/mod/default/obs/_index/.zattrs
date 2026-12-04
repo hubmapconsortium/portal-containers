@@ -1,4 +1,4 @@
 {
-    "encoding-type": "string-array",
-    "encoding-version": "0.2.0"
+    "encoding-type": "nullable-string-array",
+    "encoding-version": "0.1.0"
 }

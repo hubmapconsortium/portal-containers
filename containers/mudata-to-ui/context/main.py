@@ -3,6 +3,7 @@ from pathlib import Path
 from os import path, walk
 import shutil
 
+import anndata
 from scipy import sparse
 from mudata import read_h5mu
 from vitessce.data_utils import adata_to_multivec_zarr
@@ -11,6 +12,10 @@ from repro_zipfile import ReproducibleZipFile
 NUM_MARKER_GENES_TO_VISUALIZE = 5
 VAR_CHUNK_SIZE = 10
 INPUT_FILE_NAMES = ["secondary_analysis.h5mu"]
+
+# Upstream h5mu files may hold pandas nullable strings (e.g. the obs index), which anndata
+# refuses to write by default. Vitessce reads the resulting `nullable-string-array` encoding.
+anndata.settings.allow_write_nullable_strings = True
 
 # Annotation obs columns that each get their own per-cluster multivec (genomic profiles).
 # The multivec label (3rd element) must match what portal-visualization's

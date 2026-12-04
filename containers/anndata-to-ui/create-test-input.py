@@ -3,9 +3,10 @@ from pathlib import Path
 from os import mkdir
 import math
 
+import anndata
 from anndata import AnnData
 from numpy import array
-from pandas import DataFrame
+from pandas import DataFrame, Index
 from scipy.sparse import csr_matrix
 
 def create_h5ad_secondary_analysis(h5ad_path):
@@ -18,7 +19,8 @@ def create_h5ad_secondary_analysis(h5ad_path):
     layers={ 'unscaled': csr_matrix(log_data) }
     h5ad = AnnData(
         X=data,
-        obs=DataFrame(index=["TCG", "TAC", "GTC"], data={"leiden": [0, 1, 1]}),
+        # Nullable-string index, as in some upstream files: main.py must be able to write it.
+        obs=DataFrame(index=Index(["TCG", "TAC", "GTC"], dtype="string"), data={"leiden": [0, 1, 1]}),
         var=DataFrame(
             index=[f"gene_{i}" for i in range(15)],
             data={"dispersions_norm": [i for i in range(15)]},
@@ -58,6 +60,7 @@ def create_h5ad_scvelo(h5ad_path):
 
 
 def main(output_dir):
+    anndata.settings.allow_write_nullable_strings = True
     try:
         mkdir(output_dir)
     except FileExistsError:
