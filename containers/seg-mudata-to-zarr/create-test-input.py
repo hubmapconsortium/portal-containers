@@ -2,10 +2,11 @@ import argparse
 from pathlib import Path
 from os import mkdir
 
+import anndata
 from mudata import MuData
 from anndata import AnnData
 from numpy import array, float32
-from pandas import DataFrame
+from pandas import DataFrame, Index
 
 file_name ='objects'
 
@@ -32,8 +33,9 @@ def create_h5mu(h5mu_path):
         'morphology': array([[0, 1, 1] for _ in range(obs_dim)], dtype=float32),
         'ontology': array([[0, 1, 1] for _ in range(obs_dim)], dtype=float32),
     }
-    # To avoid anndata throwing warning on numeric index
-    obs_df = DataFrame(obs_metadata, index=[str(i) for i in range(obs_dim)])
+    # String index to avoid anndata's numeric-index warning. It is nullable, as in some
+    # upstream files: the container must be able to write it.
+    obs_df = DataFrame(obs_metadata, index=Index([str(i) for i in range(obs_dim)], dtype="string"))
 
     adata = AnnData(
         X=data,
@@ -52,6 +54,7 @@ def create_h5mu(h5mu_path):
 
 
 def main(output_dir):
+    anndata.settings.allow_write_nullable_strings = True
     try:
         mkdir(output_dir)
     except FileExistsError:

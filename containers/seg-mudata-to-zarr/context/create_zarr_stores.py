@@ -1,3 +1,4 @@
+import anndata
 import mudata as md
 import pandas as pd
 import numpy as np
@@ -6,6 +7,10 @@ import json
 VAR_CHUNK_SIZE = 10
 index_mapping = None
 mask_name_col = "mask name"
+
+# Upstream h5mu files may hold pandas nullable strings (e.g. the obs index), which anndata
+# refuses to write by default. Vitessce reads the resulting `nullable-string-array` encoding.
+anndata.settings.allow_write_nullable_strings = True
 
 # Function to extract numeric part from index
 def extract_numeric_index(index):
